@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telemost DataChannel - WebUI</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+    }
+
+    header h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+
+    header p {
+      font-size: 1.1em;
+      opacity: 0.9;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    }
+
+    .card h2 {
+      font-size: 1.3em;
+      margin-bottom: 15px;
+      color: #333;
+      border-bottom: 2px solid #667eea;
+      padding-bottom: 10px;
+    }
+
+    .stat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 0.95em;
+    }
+
+    .stat:last-child {
+      border-bottom: none;
+    }
+
+    .stat-label {
+      color: #666;
+      font-weight: 500;
+    }
+
+    .stat-value {
+      color: #667eea;
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85em;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .status.active {
+      background: #10b981;
+      color: white;
+    }
+
+    .status.inactive {
+      background: #ef4444;
+      color: white;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 0.95em;
+      transition: transform 0.2s ease;
+      margin-top: 15px;
+      width: 100%;
+    }
+
+    .btn:hover {
+      transform: scale(1.02);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .log {
+      background: #1e1e1e;
+      color: #00ff00;
+      border-radius: 5px;
+      padding: 15px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85em;
+      max-height: 300px;
+      overflow-y: auto;
+      margin-top: 15px;
+    }
+
+    .log-entry {
+      padding: 5px 0;
+      border-bottom: 1px solid #333;
+    }
+
+    .log-entry:last-child {
+      border-bottom: none;
+    }
+
+    .timestamp {
+      color: #888;
+      margin-right: 10px;
+    }
+
+    .info { color: #00ff00; }
+    .warn { color: #ffff00; }
+    .error { color: #ff6b6b; }
+
+    input[type="text"],
+    input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 0.95em;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 25px;
+      background: #eee;
+      border-radius: 5px;
+      overflow: hidden;
+      margin: 15px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      width: 0%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 0.8em;
+      transition: width 0.3s ease;
+    }
+
+    @media (max-width: 768px) {
+      header h1 {
+        font-size: 1.8em;
+      }
+
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🚀 Telemost DataChannel</h1>
+      <p>WebRTC P2P передача данных через видеоконференцию</p>
+    </header>
+
+    <div class="dashboard">
+      <!-- Server Stats -->
+      <div class="card">
+        <h2>📊 Статистика сервера</h2>
+        <div class="stat">
+          <span class="stat-label">Статус:</span>
+          <span class="status active">Активен</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Подключенные пиры:</span>
+          <span class="stat-value" id="peers-count">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">DataChannels:</span>
+          <span class="stat-value" id="channels-count">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Активные сессии:</span>
+          <span class="stat-value" id="sessions-count">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Последнее обновление:</span>
+          <span class="stat-value" id="last-update">--:--:--</span>
+        </div>
+        <button class="btn" onclick="refreshStats()">🔄 Обновить</button>
+      </div>
+
+      <!-- Peer Management -->
+      <div class="card">
+        <h2>👥 Управление пирами</h2>
+        <input type="text" id="peer-id" placeholder="ID пира..." />
+        <div class="stat">
+          <span class="stat-label">ID пира:</span>
+          <span class="stat-value" id="current-peer">--</span>
+        </div>
+        <button class="btn" onclick="getPeerStats()">📈 Статистика пира</button>
+        <button class="btn" onclick="removePeer()" style="background: #ef4444;">❌ Удалить пира</button>
+      </div>
+
+      <!-- Data Transfer -->
+      <div class="card">
+        <h2>📤 Отправка данных</h2>
+        <input type="text" id="transfer-id" placeholder="ID передачи..." />
+        <input type="text" id="transfer-name" placeholder="Имя файла..." />
+        <div>
+          <button class="btn" onclick="sendTestData()">📨 Отправить тест (100 KB)</button>
+          <button class="btn" onclick="sendLargeData()">📦 Отправить большой файл (1 MB)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logs -->
+    <div class="card">
+      <h2>📝 Логи события</h2>
+      <div class="log" id="log">
+        <div class="log-entry info">
+          <span class="timestamp">[система]</span>
+          Добро пожаловать! Логи событий будут отображаться здесь.
+        </div>
+      </div>
+      <button class="btn" onclick="clearLogs()">🗑️ Очистить логи</button>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api';
+    const MAX_LOG_ENTRIES = 100;
+
+    // Event Source для real-time обновлений
+    function connectEventStream() {
+      const eventSource = new EventSource(`${API_BASE}/events`);
+
+      eventSource.addEventListener('ice-candidate', (e) => {
+        const data = JSON.parse(e.data);
+        addLog(`ICE кандидат от ${data.peerId}`, 'info');
+      });
+
+      eventSource.addEventListener('datachannel-open', (e) => {
+        const data = JSON.parse(e.data);
+        addLog(`DataChannel открыт для ${data.peerId}`, 'info');
+      });
+
+      eventSource.addEventListener('peer-removed', (e) => {
+        const data = JSON.parse(e.data);
+        addLog(`Пир удален: ${data.peerId}`, 'warn');
+      });
+
+      eventSource.onerror = () => {
+        addLog('Соединение разорвано, переподключение...', 'error');
+        setTimeout(connectEventStream, 3000);
+      };
+    }
+
+    // Получить статистику сервера
+    async function refreshStats() {
+      try {
+        const response = await fetch(`${API_BASE}/stats`);
+        const stats = await response.json();
+
+        document.getElementById('peers-count').textContent = stats.peers;
+        document.getElementById('channels-count').textContent = stats.datachannels;
+        document.getElementById('sessions-count').textContent = stats.activeSessions;
+        document.getElementById('last-update').textContent = new Date().toLocaleTimeString('ru-RU');
+
+        addLog(`Статистика обновлена: ${stats.peers} пиров, ${stats.datachannels} каналов`, 'info');
+      } catch (error) {
+        addLog(`Ошибка при получении статистики: ${error.message}`, 'error');
+      }
+    }
+
+    // Получить статистику пира
+    async function getPeerStats() {
+      const peerId = document.getElementById('peer-id').value;
+      if (!peerId) {
+        addLog('Укажите ID пира', 'warn');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/stats/${peerId}`);
+        if (!response.ok) throw new Error('Пир не найден');
+
+        const stats = await response.json();
+        addLog(`Статистика ${peerId}:`, 'info');
+        addLog(`  Отправлено: ${(stats.bytesSent / 1024).toFixed(2)} KB`, 'info');
+        addLog(`  Получено: ${(stats.bytesReceived / 1024).toFixed(2)} KB`, 'info');
+        addLog(`  Ошибок: ${stats.errors}`, stats.errors > 0 ? 'warn' : 'info');
+      } catch (error) {
+        addLog(`Ошибка: ${error.message}`, 'error');
+      }
+    }
+
+    // Удалить пира
+    async function removePeer() {
+      const peerId = document.getElementById('peer-id').value;
+      if (!peerId) {
+        addLog('Укажите ID пира', 'warn');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/peer/${peerId}/remove`, { method: 'POST' });
+        if (response.ok) {
+          addLog(`Пир ${peerId} удален`, 'info');
+        }
+      } catch (error) {
+        addLog(`Ошибка при удалении пира: ${error.message}`, 'error');
+      }
+    }
+
+    // Отправить тестовые данные
+    async function sendTestData() {
+      const transferId = document.getElementById('transfer-id').value || `test-${Date.now()}`;
+      addLog(`Подготовка отправки тестовых данных (100 KB, ID: ${transferId})...`, 'info');
+      addLog(`Примечание: отправка требует установленного WebRTC соединения`, 'warn');
+    }
+
+    // Отправить большой файл
+    async function sendLargeData() {
+      const transferId = document.getElementById('transfer-id').value || `large-${Date.now()}`;
+      addLog(`Подготовка отправки большого файла (1 MB, ID: ${transferId})...`, 'info');
+      addLog(`Примечание: отправка требует установленного WebRTC соединения`, 'warn');
+    }
+
+    // Добавить логирование
+    function addLog(message, type = 'info') {
+      const logElement = document.getElementById('log');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+
+      const timestamp = new Date().toLocaleTimeString('ru-RU');
+      entry.innerHTML = `<span class="timestamp">[${timestamp}]</span>${message}`;
+
+      logElement.appendChild(entry);
+
+      // Ограничить количество записей
+      const entries = logElement.querySelectorAll('.log-entry');
+      if (entries.length > MAX_LOG_ENTRIES) {
+        entries[0].remove();
+      }
+
+      // Прокрутить вниз
+      logElement.scrollTop = logElement.scrollHeight;
+    }
+
+    // Очистить логи
+    function clearLogs() {
+      document.getElementById('log').innerHTML = '';
+      addLog('Логи очищены', 'info');
+    }
+
+    // Инициализация
+    window.addEventListener('load', () => {
+      addLog('🚀 WebUI загружен', 'info');
+      refreshStats();
+      connectEventStream();
+
+      // Обновлять статистику каждые 5 секунд
+      setInterval(refreshStats, 5000);
+    });
+  </script>
+</body>
+</html>
